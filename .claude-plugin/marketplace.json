@@ -1,0 +1,11 @@
+{
+  "name": "exp-log-marketplace",
+  "owner": { "name": "SilverStarGo" },
+  "plugins": [
+    {
+      "name": "exp-log",
+      "source": "./",
+      "description": "YOLO 학습 결과를 README 실험 비교표에 자동으로 기록하는 Hook"
+    }
+  ]
+}
