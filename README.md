@@ -2,9 +2,7 @@
 
 > YOLO 학습이 끝나면 **best epoch와 정확도를 README 비교표에 자동으로 기록**하는 Hook
 
-**Hook(훅)** 은 Claude Code가 정해진 시점에 자동으로 실행하는 명령이다.
-
-학습이 끝날 때마다 `results.csv`를 열어 best epoch와 정확도를 옮겨 적는 일을 자동화한다. Claude Code를 시작할 때와 응답이 끝날 때 `runs/` 폴더를 검사하므로, 터미널에서 직접 학습한 결과도 기록된다.
+**Hook(훅)** 은 Claude Code가 정해진 시점에 자동으로 실행하는 명령이다. `exp-log`는 Claude Code를 시작할 때와 응답이 끝날 때 `runs/` 폴더를 검사하므로, 터미널에서 직접 학습한 결과도 기록된다.
 
 **주요 기능**
 
@@ -20,29 +18,25 @@
 
 ## 1. 설치
 
-Claude Code에서 아래 두 줄을 **한 줄씩** 입력하고, Claude Code를 새로 연다.
+Claude Code에 한 줄씩 입력한 뒤, Claude Code를 새로 연다.
 
-```
-/plugin marketplace add SilverStarGo/exp-log-hook
-/plugin install exp-log@exp-log-marketplace
-```
+1. `/plugin marketplace add SilverStarGo/exp-log-hook`
+2. `/plugin install exp-log@exp-log-marketplace`
 
-## 2. 켜기
+## 2. 사용 예시
 
-기록하고 싶은 프로젝트의 `README.md`에 아래 두 줄을 넣는다. 이 표식이 없는 프로젝트는 건드리지 않는다.
+1. 프로젝트의 `README.md`에 `<!-- exp-log:start -->`와 `<!-- exp-log:end -->`를 한 줄씩 넣는다.
+2. 평소처럼 학습한다. 예: `model.train(data="dataset", epochs=30, batch=32, name="exp1")`
+3. 같은 폴더에서 `claude`를 실행하면 `exp-log: README 실험 표를 갱신했습니다 (새 실험 2개)` 알림이 뜨고 표가 생긴다.
 
-```
-<!-- exp-log:start -->
-<!-- exp-log:end -->
-```
+아래는 결과 예시다(설명용 값).
 
-## 3. 동작
+| 실험 | 바꾼 것 | 모델 | epochs | batch | best epoch | val top1 | 학습 시간 | 경고 | test | 메모 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| exp1 | 기준 | yolo11n-cls.pt | 30 | 32 | 19 | 91.0% | 116초 |  |  |  |
+| **exp2** | batch 32→16 | yolo11n-cls.pt | 30 | 16 | 21 | **95.0%** | 120초 |  |  |  |
 
-- 실행 시점: Claude Code를 시작할 때, Claude의 응답이 끝날 때
-- 대상: `runs/` 아래에서 학습이 끝난 YOLO **분류**·**탐지** 실험
-- 터미널에서 직접 학습한 결과도 위 시점에 기록된다
-
-## 4. 표의 열
+## 3. 표의 열
 
 | 열 | 내용 |
 |---|---|
@@ -54,14 +48,12 @@ Claude Code에서 아래 두 줄을 **한 줄씩** 입력하고, Claude Code를 
 
 표식 안의 다른 칸과 문장은 갱신할 때 다시 만들어진다. 따로 적을 글은 표식 밖에 쓴다.
 
-## 5. 한계
+## 4. 한계
 
 - `plots=False`로 학습하면 `results.png`가 없어 기록되지 않는다.
 - `python` 명령이 실행되는 환경이 필요하다. 추가 라이브러리는 필요 없다.
 - Claude Code를 실행한 폴더의 `README.md`와 `runs/`만 본다.
 
-## 6. 시험
+## 5. 시험
 
-```
-python -m unittest discover -s tests
-```
+`python -m unittest discover -s tests`
