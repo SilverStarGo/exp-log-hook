@@ -91,14 +91,17 @@ def split_name(name):
     return match.group(1), int(match.group(2) or 1)
 
 
-def changes(task, name, runs):
+def changes(task, name, runs, rows):
+    """기준 실험과 다른 설정. 기준 폴더가 지워져 비교할 수 없으면 None."""
     group = split_name(name)[0]
     base = min(
-        (n for t, n in runs if t == task and split_name(n)[0] == group),
+        (n for t, n in [*rows, *runs] if t == task and split_name(n)[0] == group),
         key=lambda n: split_name(n)[1],
     )
     if base == name:
         return "기준"
+    if (task, base) not in runs:
+        return None
     old, new = runs[(task, base)]["args"], runs[(task, name)]["args"]
 
     def short(key, value):
@@ -112,12 +115,16 @@ def changes(task, name, runs):
     return ", ".join(diff) or "없음"
 
 
-def make_row(task, name, run, runs):
+def make_row(task, name, run, runs, rows):
+    previous = rows.get((task, name))
+    changed = changes(task, name, runs, rows)
+    if changed is None:  # 예전에 계산해 둔 값을 그대로 둔다
+        changed = previous[1] if previous else "-"
     args = run["args"]
     score = f"{run['score'] * 100:.1f}%" if task == "classify" else f"{run['score']:.3f}"
     cells = [
         name,
-        changes(task, name, runs),
+        changed,
         Path(args.get("model", "-")).name,
         args.get("epochs", "-"),
         args.get("batch", "-"),
@@ -126,7 +133,8 @@ def make_row(task, name, run, runs):
         "-" if run["seconds"] is None else f"{run['seconds']:.0f}초",
         "⚠️ 과적합" if run["overfit"] else "",
     ]
-    return [c.replace("|", "/") for c in cells] + ["", ""]  # test, 메모
+    written = previous[-2:] if previous else ["", ""]  # test, 메모
+    return [c.replace("|", "/") for c in cells] + written
 
 
 def old_rows(block):
@@ -141,7 +149,10 @@ def old_rows(block):
         if task is None or not line.startswith("|"):
             continue
         cells = [c.strip() for c in re.split(r"(?<!\\)\|", line.strip("|"))]
-        if len(cells) != len(header(task)) or cells[0] == "실험" or set(cells[0]) <= set("-:"):
+        last = len(header(task)) - 1
+        if len(cells) > last + 1:  # 메모에 | 를 쓰면 칸이 늘어나므로 다시 합친다
+            cells[last:] = [" \\| ".join(cells[last:])]
+        if len(cells) != last + 1 or cells[0] == "실험" or set(cells[0]) <= set("-:"):
             continue
         cells[0] = cells[0].strip("*")
         cells[6] = cells[6].strip("*")
@@ -211,13 +222,8 @@ def update(project):
     rows = old_rows("\n".join(lines[start + 1 : end]))
     added = 0
     for (task, name), run in runs.items():
-        row = make_row(task, name, run, runs)
-        previous = rows.get((task, name))
-        if previous:
-            row[-2:] = previous[-2:]
-        else:
-            added += 1
-        rows[(task, name)] = row
+        added += (task, name) not in rows
+        rows[(task, name)] = make_row(task, name, run, runs, rows)
 
     lines[start + 1 : end] = [""] + build_block(rows)
     new_data = newline.join(lines).encode("utf-8")

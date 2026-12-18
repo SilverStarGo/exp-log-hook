@@ -84,6 +84,23 @@ class ExpLogTest(unittest.TestCase):
         self.assertIn("| exp1 |", self.text())
         self.assertIn("**exp2**", self.text())
 
+    def test_pipe_in_memo_is_kept(self):
+        self.make_run("exp1", [0.5], [1.0])
+        exp_log.update(self.project)
+        self.readme.write_text(self.text().replace("|  |  |  |\n", "|  |  | A | B |\n"), encoding="utf-8")
+        exp_log.update(self.project)
+        self.assertIn("| A \\| B |", self.text())
+        self.assertIsNone(exp_log.update(self.project))
+
+    def test_deleted_base_keeps_old_changes(self):
+        self.make_run("exp1", [0.5], [1.0])
+        self.make_run("exp2", [0.6], [1.0], batch=16)
+        exp_log.update(self.project)
+        (self.project / "runs" / "classify" / "exp1" / "results.png").unlink()
+        exp_log.update(self.project)
+        self.assertEqual(self.text().count("| 기준 |"), 1)
+        self.assertIn("batch 32→16", self.text())
+
     def test_overfit_warning(self):
         self.make_run("exp1", [0.5, 0.6], [1.0, 1.3])
         exp_log.update(self.project)
