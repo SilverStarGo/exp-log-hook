@@ -1,60 +1,53 @@
-# 🧩 Claude Code 스킬: error-quiz
+# 📊 Claude Code Hook: exp-log
 
-> 내가 고친 에러를 **문제로 다시 풀어 보는** 복습 스킬
+> YOLO 학습이 끝나면 **best epoch와 정확도를 README 비교표에 자동으로 기록**하는 Hook
 
----
+**Hook(훅)** 은 Claude Code가 정해진 시점에 자동으로 실행하는 명령이다.
 
-## 1. 한 줄 요약
+## 1. 설치
 
-**스킬(Skill)** 은 Claude Code에게 시킬 작업 순서를 적어 둔 설명서다.
-에러는 한 번 고치고 나면 잊기 쉽다. `error-quiz`는 고친 에러를 퀴즈로 내서 **정말 기억하는지** 확인한다.
-
-```
-[고친 에러] ──▶ [문제 내기] ──▶ [내 말로 답하기] ──▶ [채점·설명] ──▶ [승인 후 저장] ──▶ [틀린 문제는 다음에 다시]
-```
-
----
-
-## 2. 설치 & 실행
-
-Claude Code에서 아래 두 줄을 **한 줄씩** 입력한다.
+Claude Code에서 아래 두 줄을 **한 줄씩** 입력하고, Claude Code를 새로 연다.
 
 ```
 /plugin marketplace add SilverStarGo/exp-log-hook
-/plugin install error-quiz@woori-marketplace
+/plugin install exp-log@exp-log-marketplace
 ```
 
-Claude Code를 새로 연 뒤 실행한다.
+## 2. 켜기
+
+기록하고 싶은 프로젝트의 `README.md`에 아래 두 줄을 넣는다. 이 표식이 없는 프로젝트는 건드리지 않는다.
 
 ```
-/error-quiz:error-quiz                                   # 저장된 문제와 이 대화의 에러로 퀴즈
-/error-quiz:error-quiz streamlit run에 파일명을 빼먹은 에러   # 에러를 알려 주며 시작
+<!-- exp-log:start -->
+<!-- exp-log:end -->
 ```
 
----
+## 3. 동작
 
-## 3. 기능
+- 실행 시점: Claude Code를 시작할 때, Claude의 응답이 끝날 때
+- 대상: `runs/` 아래에서 학습이 끝난 YOLO **분류**·**탐지** 실험
+- 터미널에서 직접 학습한 결과도 위 시점에 기록된다
 
-| 기능 | 설명 |
+## 4. 표의 열
+
+| 열 | 내용 |
 |---|---|
-| 문제 만들기 | 실제로 겪은 에러만 문제로 만듦 |
-| 한 문제씩 풀기 | 보기 없이 내 말로 답함 (`힌트`, `모름` 사용 가능) |
-| 채점과 설명 | 맞은 부분과 빠진 부분을 알려 줌 |
-| 다시 내기 | 두 번 연속 맞히기 전까지 다시 냄 |
-| 기록 저장 | 승인한 뒤 `Documents\Claude\error-quiz\quiz.md`에 저장 |
+| 바꾼 것 | 이름이 같은 묶음의 첫 번호(예: `exp1`)와 달라진 설정 |
+| best epoch | 분류는 top1 정확도, 탐지는 mAP50-95가 가장 높은 epoch |
+| val top1 / val mAP50-95 | best epoch의 검증 지표. 표에서 가장 높은 값은 굵게 표시 |
+| 경고 | 마지막 val loss가 최저값의 1.2배 이상이면 `⚠️ 과적합` |
+| test, 메모 | **직접 적는 칸.** 갱신해도 지워지지 않는다 |
 
----
+표식 안의 다른 칸과 문장은 갱신할 때 다시 만들어진다. 따로 적을 글은 표식 밖에 쓴다.
 
-## 4. 안전장치
+## 5. 한계
 
-- 직접 명령을 입력할 때만 실행됨
-- API 키 같은 비밀값은 `<가림>`으로 표시
+- `plots=False`로 학습하면 `results.png`가 없어 기록되지 않는다.
+- `python` 명령이 실행되는 환경이 필요하다. 추가 라이브러리는 필요 없다.
+- Claude Code를 실행한 폴더의 `README.md`와 `runs/`만 본다.
 
----
+## 6. 시험
 
-## 5. 용어 정리
-
-| 용어 | 뜻 |
-|---|---|
-| **에러 (error)** | 프로그램이 실행되다 문제가 생겨 알려 주는 메시지 |
-| **졸업** | 두 번 연속 맞혀서 더 이상 내지 않는 문제 |
+```
+python -m unittest discover -s tests
+```
